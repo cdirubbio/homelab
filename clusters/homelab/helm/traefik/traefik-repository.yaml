@@ -6,5 +6,5 @@ metadata:
 spec:
   interval: 10m
   ref:
-    semver: "42.x"
+    semver: "43.x"
   url: oci://ghcr.io/traefik/helm/traefik
