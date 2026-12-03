@@ -18,10 +18,10 @@ spec:
       lbMapMax: 16384
     k8sServiceHost: 192.168.1.186
     k8sServicePort: 6443
+    devices: eth0
     operator:
       replicas: 1
     kubeProxyReplacement: true
-    # KubeVirt: VM traffic isn't a pod socket, so ClusterIPs must be translated per-packet
     socketLB:
       hostNamespaceOnly: true
     l2announcements:
