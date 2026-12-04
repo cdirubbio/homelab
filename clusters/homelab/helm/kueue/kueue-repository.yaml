@@ -1,0 +1,10 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: kueue
+  namespace: flux-system
+spec:
+  interval: 10m
+  ref:
+    semver: "0.21.x"
+  url: oci://registry.k8s.io/kueue/charts/kueue 
