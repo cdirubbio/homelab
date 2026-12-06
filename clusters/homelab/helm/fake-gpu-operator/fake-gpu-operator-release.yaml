@@ -15,6 +15,9 @@ spec:
     createNamespace: true
   # Simulated GPUs land on nodes labeled run.ai/simulated-gpu-node-pool=default
   values:
+    # k3s already ships an "nvidia" RuntimeClass; chart's copy conflicts
+    runtimeClass:
+      enabled: false
     draPlugin:
       enabled: true
     devicePlugin:
