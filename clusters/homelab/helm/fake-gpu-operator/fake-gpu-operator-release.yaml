@@ -22,9 +22,22 @@ spec:
       enabled: true
     devicePlugin:
       enabled: false
+    # NVLink/IMEX ComputeDomain simulation (the GB-specific DRA bit)
+    computeDomainController:
+      enabled: true
+    computeDomainDraPlugin:
+      enabled: true
     topology:
       nodePools:
         default:
-          gpuProduct: NVIDIA-A100-SXM4-40GB
-          gpuCount: 2
-          gpuMemory: 40960
+          # drop chart-default legacy fields so the profile wins
+          gpuProduct: null
+          gpuCount: null
+          gpuMemory: null
+          gpu:
+            backend: fake
+            profile: gb300
+            # real GB300 compute tray = 2 superchips x 2 B300 = 4 GPUs
+            # (builtin profile defines 8)
+            overrides:
+              device_count: 4
