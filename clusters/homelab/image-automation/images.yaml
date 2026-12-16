@@ -1,0 +1,135 @@
+# Which images Flux watches, and which tags it may pick.
+# Databases and redis are left out on purpose: upgrade those by hand.
+# cdhyp is left out too: its own CI (cdhyp-ci) deploys it.
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: actual
+  namespace: flux-system
+spec:
+  image: docker.io/actualbudget/actual-server
+  interval: 1h
+---
+# calver (YY.M.patch), so no upper bound
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: actual
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: actual
+  policy:
+    semver:
+      range: '>=26.0.0'
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: cloudflared
+  namespace: flux-system
+spec:
+  image: cloudflare/cloudflared
+  interval: 1h
+---
+# calver (YYYY.M.patch), so no upper bound
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: cloudflared
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: cloudflared
+  policy:
+    semver:
+      range: '>=2026.0.0'
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: docmost
+  namespace: flux-system
+spec:
+  image: docmost/docmost
+  interval: 1h
+---
+# stable releases only; beta tags are semver pre-releases and are skipped
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: docmost
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: docmost
+  policy:
+    semver:
+      range: 0.x
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: gatus
+  namespace: flux-system
+spec:
+  image: twinproduction/gatus
+  interval: 1h
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: gatus
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: gatus
+  policy:
+    semver:
+      range: 5.x
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: glance
+  namespace: flux-system
+spec:
+  image: glanceapp/glance
+  interval: 1h
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: glance
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: glance
+  policy:
+    semver:
+      range: 0.x
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: lldap
+  namespace: flux-system
+spec:
+  image: lldap/lldap
+  interval: 1h
+---
+# patch releases only: Authelia logins depend on it
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: lldap
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: lldap
+  filterTags:
+    pattern: '^v(?P<version>\d+\.\d+\.\d+)-alpine-rootless$'
+    extract: '$version'
+  policy:
+    semver:
+      range: 0.6.x

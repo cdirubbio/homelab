@@ -1,0 +1,29 @@
+# Flux pushes image bumps to flux-image-updates; this opens a PR for them, or refreshes the open one.
+name: flux-image-updates
+on:
+  push:
+    branches: [flux-image-updates]
+permissions:
+  contents: read
+  pull-requests: write
+concurrency:
+  group: flux-image-updates
+jobs:
+  pull-request:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open or update the PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          branch=flux-image-updates
+          # commit message minus its subject line = the list of bumps
+          gh api "repos/$GH_REPO/commits/$branch" --jq '.commit.message' | tail -n +2 > body.md
+          pr=$(gh pr list --head "$branch" --base main --state open --json number --jq '.[0].number // empty')
+          if [ -n "$pr" ]; then
+            gh pr edit "$pr" --body-file body.md
+          else
+            gh pr create --head "$branch" --base main --title "Update container images" --body-file body.md
+          fi

@@ -19,7 +19,7 @@ spec:
           - 8.8.8.8
       containers:
         - name: gatus
-          image: twinproduction/gatus:latest
+          image: twinproduction/gatus:v5.38.0 # {"$imagepolicy": "flux-system:gatus"}
           ports:
             - containerPort: 8080
           volumeMounts:

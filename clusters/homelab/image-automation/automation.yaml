@@ -1,0 +1,31 @@
+# Updates tags wherever a manifest has an "$imagepolicy" marker comment, and pushes them to the
+# flux-image-updates branch. .github/workflows/flux-image-updates.yaml opens the PR; merging deploys.
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageUpdateAutomation
+metadata:
+  name: homelab
+  namespace: flux-system
+spec:
+  interval: 30m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  git:
+    checkout:
+      ref:
+        branch: main
+    commit:
+      author:
+        name: fluxcdbot
+        email: fluxcdbot@users.noreply.github.com
+      messageTemplate: |
+        image update
+
+        {{ range .Changed.Changes -}}
+        - {{ .OldValue }} -> {{ .NewValue }}
+        {{ end -}}
+    push:
+      branch: flux-image-updates
+  update:
+    path: ./clusters/homelab
+    strategy: Setters
