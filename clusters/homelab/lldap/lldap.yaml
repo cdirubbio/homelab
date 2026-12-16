@@ -20,16 +20,16 @@ kind: Deployment
 metadata:
   name: lldap
   namespace: lldap
-  labels: { app.kubernetes.io/name: lldap }
+  labels: {app.kubernetes.io/name: lldap}
 spec:
   replicas: 1
   strategy:
     type: Recreate
   selector:
-    matchLabels: { app.kubernetes.io/name: lldap }
+    matchLabels: {app.kubernetes.io/name: lldap}
   template:
     metadata:
-      labels: { app.kubernetes.io/name: lldap }
+      labels: {app.kubernetes.io/name: lldap}
     spec:
       automountServiceAccountToken: false
       securityContext:
@@ -37,38 +37,38 @@ spec:
         runAsUser: 1000
         runAsGroup: 1000
         fsGroup: 1000
-        seccompProfile: { type: RuntimeDefault }
+        seccompProfile: {type: RuntimeDefault}
       containers:
         - name: lldap
-          image: lldap/lldap:v0.6.3-alpine-rootless # {"$imagepolicy": "flux-system:lldap"}
+          image: lldap/lldap:v0.6.4-alpine-rootless # {"$imagepolicy": "flux-system:lldap"}
           ports:
-            - { name: ldap, containerPort: 3890 }
-            - { name: http, containerPort: 17170 }
+            - {name: ldap, containerPort: 3890}
+            - {name: http, containerPort: 17170}
           env:
-            - { name: TZ, value: America/Los_Angeles }
-            - { name: LLDAP_LDAP_BASE_DN, value: "dc=chrdir,dc=com" }
-            - { name: LLDAP_HTTP_URL, value: "https://ldap.chrdir.com" }
+            - {name: TZ, value: America/Los_Angeles}
+            - {name: LLDAP_LDAP_BASE_DN, value: "dc=chrdir,dc=com"}
+            - {name: LLDAP_HTTP_URL, value: "https://ldap.chrdir.com"}
             - name: LLDAP_JWT_SECRET
-              valueFrom: { secretKeyRef: { name: lldap, key: jwt_secret } }
+              valueFrom: {secretKeyRef: {name: lldap, key: jwt_secret}}
             - name: LLDAP_KEY_SEED
-              valueFrom: { secretKeyRef: { name: lldap, key: key_seed } }
+              valueFrom: {secretKeyRef: {name: lldap, key: key_seed}}
             - name: LLDAP_LDAP_USER_PASS
-              valueFrom: { secretKeyRef: { name: lldap, key: admin_password } }
+              valueFrom: {secretKeyRef: {name: lldap, key: admin_password}}
           volumeMounts:
-            - { name: data, mountPath: /data }
+            - {name: data, mountPath: /data}
           readinessProbe:
-            tcpSocket: { port: ldap }
+            tcpSocket: {port: ldap}
             periodSeconds: 10
           livenessProbe:
-            tcpSocket: { port: http }
+            tcpSocket: {port: http}
             initialDelaySeconds: 20
             periodSeconds: 30
           resources:
-            requests: { cpu: 10m, memory: 32Mi }
-            limits: { memory: 128Mi }
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}
           securityContext:
             allowPrivilegeEscalation: false
-            capabilities: { drop: [ALL] }
+            capabilities: {drop: [ALL]}
       volumes:
         - name: data
           persistentVolumeClaim:
@@ -80,10 +80,10 @@ metadata:
   name: lldap
   namespace: lldap
 spec:
-  selector: { app.kubernetes.io/name: lldap }
+  selector: {app.kubernetes.io/name: lldap}
   ports:
-    - { name: ldap, port: 3890, targetPort: ldap }
-    - { name: http, port: 17170, targetPort: http }
+    - {name: ldap, port: 3890, targetPort: ldap}
+    - {name: http, port: 17170, targetPort: http}
 ---
 apiVersion: networking.k8s.io/v1
 kind: Ingress
@@ -104,4 +104,4 @@ spec:
           - path: /
             pathType: Prefix
             backend:
-              service: { name: lldap, port: { name: http } }
+              service: {name: lldap, port: {name: http}}
