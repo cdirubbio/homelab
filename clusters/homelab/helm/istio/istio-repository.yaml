@@ -1,10 +1,10 @@
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: OCIRepository
 metadata:
-  name: istio
+  name: istio-base
   namespace: flux-system
 spec:
   interval: 10m
   ref:
     semver: "v1.31.x"
-  url: oci://ghcr.io/istio/release/charts
+  url: oci://ghcr.io/istio/release/charts/base
