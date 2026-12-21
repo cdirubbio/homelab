@@ -8,3 +8,36 @@ spec:
   ref:
     semver: "v1.31.x"
   url: oci://ghcr.io/istio/release/charts/base
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: istiod
+  namespace: flux-system
+spec:
+  interval: 10m
+  ref:
+    semver: "v1.31.x"
+  url: oci://ghcr.io/istio/release/charts/istiod
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: istio-cni
+  namespace: flux-system
+spec:
+  interval: 10m
+  ref:
+    semver: "v1.31.x"
+  url: oci://ghcr.io/istio/release/charts/cni
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: ztunnel
+  namespace: flux-system
+spec:
+  interval: 10m
+  ref:
+    semver: "v1.31.x"
+  url: oci://ghcr.io/istio/release/charts/ztunnel

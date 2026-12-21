@@ -24,5 +24,7 @@ spec:
     kubeProxyReplacement: true
     socketLB:
       hostNamespaceOnly: true
+    cni:
+      exclusive: false
     l2announcements:
       enabled: true
