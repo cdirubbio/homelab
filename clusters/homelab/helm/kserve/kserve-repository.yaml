@@ -1,0 +1,32 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: kserve-crd
+  namespace: flux-system
+spec:
+  interval: 10m
+  ref:
+    semver: "v0.21.x"
+  url: oci://ghcr.io/kserve/charts/kserve-crd
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: kserve-resources
+  namespace: flux-system
+spec:
+  interval: 10m
+  ref:
+    semver: "v0.21.x"
+  url: oci://ghcr.io/kserve/charts/kserve-resources
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: kserve-runtime-configs
+  namespace: flux-system
+spec:
+  interval: 10m
+  ref:
+    semver: "v0.21.x"
+  url: oci://ghcr.io/kserve/charts/kserve-runtime-configs

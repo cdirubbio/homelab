@@ -1,0 +1,60 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kserve-crd
+  namespace: flux-system
+spec:
+  targetNamespace: kserve
+  releaseName: kserve-crd
+  chartRef:
+    kind: OCIRepository
+    name: kserve-crd
+    namespace: flux-system
+  interval: 10m
+  install:
+    createNamespace: true
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kserve-resources
+  namespace: flux-system
+spec:
+  targetNamespace: kserve
+  releaseName: kserve-resources
+  chartRef:
+    kind: OCIRepository
+    name: kserve-resources
+    namespace: flux-system
+  interval: 10m
+  dependsOn:
+    - name: kserve-crd
+  values:
+    kserve:
+      controller:
+        deploymentMode: Standard
+        gateway:
+          domain: kserve.chrdir.com
+          disableIstioVirtualHost: true
+          ingressGateway:
+            className: traefik
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kserve-runtime-configs
+  namespace: flux-system
+spec:
+  targetNamespace: kserve
+  releaseName: kserve-runtime-configs
+  chartRef:
+    kind: OCIRepository
+    name: kserve-runtime-configs
+    namespace: flux-system
+  interval: 10m
+  dependsOn:
+    - name: kserve-resources
+  values:
+    kserve:
+      servingruntime:
+        enabled: true
