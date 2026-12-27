@@ -122,6 +122,11 @@ spec:
               rules:
                 - policy: two_factor
                   subject: group:gym
+            aileen:
+              default_policy: deny
+              rules:
+                - policy: two_factor
+                  subject: group:aileen
           claims_policies:
             kubernetes:
               id_token:
@@ -160,6 +165,26 @@ spec:
               pkce_challenge_method: S256
               redirect_uris:
                 - https://cdhyp.dirubbio.com/auth/callback
+              scopes:
+                - openid
+                - profile
+                - email
+                - groups
+              grant_types:
+                - authorization_code
+              response_types:
+                - code
+              token_endpoint_auth_method: client_secret_basic
+
+            - client_id: aileen
+              client_name: Aileen
+              client_secret:
+                path: /secrets/authelia-oidc/aileen.digest
+              authorization_policy: aileen
+              require_pkce: true
+              pkce_challenge_method: S256
+              redirect_uris:
+                - https://aileen.dirubbio.com/auth/callback
               scopes:
                 - openid
                 - profile

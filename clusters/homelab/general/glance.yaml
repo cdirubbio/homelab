@@ -112,6 +112,10 @@ data:
                         url: https://cdhyp.dirubbio.com
                         icon: mdi:web
 
+                      - title: Aileen
+                        url: https://aileen.dirubbio.com
+                        icon: mdi:heart
+
               - type: group
                 widgets:
                   - type: hacker-news

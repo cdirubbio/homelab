@@ -1,0 +1,212 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: aileen-ci
+  labels:
+    istio.io/dataplane-mode: ambient
+---
+# Service account the EventListener runs as.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: aileen-triggers
+  namespace: aileen-ci
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: aileen-triggers-eventlistener
+  namespace: aileen-ci
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: tekton-triggers-eventlistener-roles
+subjects:
+  - kind: ServiceAccount
+    name: aileen-triggers
+    namespace: aileen-ci
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: aileen-triggers-eventlistener-clusterroles
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: tekton-triggers-eventlistener-clusterroles
+subjects:
+  - kind: ServiceAccount
+    name: aileen-triggers
+    namespace: aileen-ci
+---
+# Service account the build TaskRuns run as. Its only API permission is
+# restarting the app Deployment (Role aileen-ci-rollout in deploy/k8s/app).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: aileen-build
+  namespace: aileen-ci
+---
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: aileen-build-push
+  namespace: aileen-ci
+spec:
+  description: Clone a commit of the private aileen repo and build/push it to Harbor with Kaniko.
+  params:
+    - name: revision
+      description: Git commit SHA to build
+    - name: repo-url
+      default: git@github.com:cdirubbio/aileen.git
+    - name: image
+      default: harbor.chrdir.com/harborian/aileen
+    - name: deploy-namespace
+      default: aileen
+    - name: deployment
+      default: aileen
+  volumes:
+    - name: src
+      emptyDir: {}
+    # The Tekton operator injects SSL_CERT_DIR=/tekton-custom-certs:/etc/ssl/certs:...
+    # into every step, which overrides Kaniko's own /kaniko/ssl/certs. The clone step
+    # drops a current CA bundle here and Kaniko mounts it at /etc/ssl/certs.
+    - name: ca-certs
+      emptyDir: {}
+    - name: deploy-key
+      secret:
+        secretName: github-deploy-key
+        defaultMode: 0400
+    - name: harbor-push
+      secret:
+        secretName: harbor-push
+        items:
+          - key: .dockerconfigjson
+            path: config.json
+  steps:
+    - name: clone
+      image: alpine:3.22
+      env:
+        - name: REVISION
+          value: $(params.revision)
+        - name: REPO_URL
+          value: $(params.repo-url)
+      volumeMounts:
+        - { name: src, mountPath: /src }
+        - { name: deploy-key, mountPath: /etc/deploy-key, readOnly: true }
+        - { name: ca-certs, mountPath: /ca-certs }
+      script: |
+        set -eu
+        case "$REVISION" in
+          *[!0-9a-f]*|"") echo "refusing to build non-SHA revision: $REVISION"; exit 1 ;;
+        esac
+        apk add --no-cache -q git openssh-client ca-certificates
+        cp /etc/ssl/certs/ca-certificates.crt /ca-certs/ca-certificates.crt
+        echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > /tmp/known_hosts
+        export GIT_SSH_COMMAND="ssh -i /etc/deploy-key/ssh-privatekey -o IdentitiesOnly=yes -o UserKnownHostsFile=/tmp/known_hosts -o StrictHostKeyChecking=yes"
+        cd /src
+        git init -q
+        git fetch -q --depth 1 "$REPO_URL" "$REVISION"
+        git checkout -q FETCH_HEAD
+        git log -1 --format='building %H: %s'
+    - name: build-push
+      image: harbor.chrdir.com/harborian/kaniko/executor:v1.25.22
+      env:
+        - { name: DOCKER_CONFIG, value: /kaniko/.docker }
+      volumeMounts:
+        - { name: src, mountPath: /src }
+        - { name: harbor-push, mountPath: /kaniko/.docker, readOnly: true }
+        - { name: ca-certs, mountPath: /etc/ssl/certs, readOnly: true }
+      args:
+        - --context=dir:///src
+        - --dockerfile=/src/Dockerfile
+        - --destination=$(params.image):$(params.revision)
+        - --destination=$(params.image):latest
+        - --snapshot-mode=redo
+        - --label=org.opencontainers.image.revision=$(params.revision)
+        - --label=org.opencontainers.image.source=$(params.repo-url)
+      computeResources:
+        requests: { cpu: 500m, memory: 1Gi }
+        limits: { memory: 4Gi }
+    # The Deployment runs :latest with imagePullPolicy Always, so a restart picks
+    # up the image just pushed. Permissions: Role aileen-ci-rollout in the app namespace.
+    - name: rollout-restart
+      image: registry.k8s.io/kubectl:v1.37.2
+      command: [/bin/kubectl]
+      args: [-n, $(params.deploy-namespace), rollout, restart, deployment/$(params.deployment)]
+    - name: rollout-status
+      image: registry.k8s.io/kubectl:v1.37.2
+      command: [/bin/kubectl]
+      args: [-n, $(params.deploy-namespace), rollout, status, deployment/$(params.deployment), --timeout=5m]
+---
+apiVersion: triggers.tekton.dev/v1beta1
+kind: TriggerBinding
+metadata:
+  name: aileen-github-push
+  namespace: aileen-ci
+spec:
+  params:
+    - name: revision
+      value: $(body.after)
+---
+apiVersion: triggers.tekton.dev/v1beta1
+kind: TriggerTemplate
+metadata:
+  name: aileen-build
+  namespace: aileen-ci
+spec:
+  params:
+    - name: revision
+  resourcetemplates:
+    - apiVersion: tekton.dev/v1
+      kind: TaskRun
+      metadata:
+        generateName: aileen-build-
+        labels:
+          app.kubernetes.io/part-of: aileen-ci
+      spec:
+        serviceAccountName: aileen-build
+        taskRef:
+          name: aileen-build-push
+        params:
+          - name: revision
+            value: $(tt.params.revision)
+        timeout: 30m
+---
+apiVersion: triggers.tekton.dev/v1beta1
+kind: EventListener
+metadata:
+  name: aileen
+  namespace: aileen-ci
+spec:
+  serviceAccountName: aileen-triggers
+  triggers:
+    - name: github-push-main
+      interceptors:
+        # Verifies X-Hub-Signature-256 against the shared secret; rejects everything else.
+        - ref: { name: github, kind: ClusterInterceptor }
+          params:
+            - name: secretRef
+              value: { secretName: github-webhook, secretKey: secret }
+            - name: eventTypes
+              value: [push]
+        - ref: { name: cel, kind: ClusterInterceptor }
+          params:
+            - name: filter
+              value: >-
+                body.ref == 'refs/heads/main' &&
+                body.repository.full_name == 'cdirubbio/aileen' &&
+                !body.deleted
+      bindings:
+        - ref: aileen-github-push
+      template:
+        ref: aileen-build
+  resources:
+    kubernetesResource:
+      spec:
+        template:
+          spec:
+            containers:
+              - resources:
+                  requests: { cpu: 10m, memory: 32Mi }
+                  limits: { memory: 128Mi }
