@@ -45,8 +45,8 @@ data:
   AUTH_MODE: oidc
   OIDC_ISSUER: https://auth.dirubbio.com   # Authelia public URL
   OIDC_CLIENT_ID: aileen
-  OIDC_SCOPES: openid profile email groups
-  ALLOWED_GROUP: aileen             # only members of this LLDAP group can sign in
+  OIDC_SCOPES: openid profile
+  ALLOWED_USERS: christian aileen   # LLDAP usernames, the only people who can sign in
   SESSION_TTL: 720h
   LOG_LEVEL: info
 ---

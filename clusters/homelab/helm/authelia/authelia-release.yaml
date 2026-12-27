@@ -126,7 +126,9 @@ spec:
               default_policy: deny
               rules:
                 - policy: two_factor
-                  subject: group:aileen
+                  subject: user:christian
+                - policy: two_factor
+                  subject: user:aileen
           claims_policies:
             kubernetes:
               id_token:
@@ -178,8 +180,7 @@ spec:
 
             - client_id: aileen
               client_name: Aileen
-              client_secret:
-                path: /secrets/authelia-oidc/aileen.digest
+              public: true   # no secret; PKCE protects the sign-in
               authorization_policy: aileen
               require_pkce: true
               pkce_challenge_method: S256
@@ -188,13 +189,11 @@ spec:
               scopes:
                 - openid
                 - profile
-                - email
-                - groups
               grant_types:
                 - authorization_code
               response_types:
                 - code
-              token_endpoint_auth_method: client_secret_basic
+              token_endpoint_auth_method: none
       access_control:
         default_policy: deny
         rules:
