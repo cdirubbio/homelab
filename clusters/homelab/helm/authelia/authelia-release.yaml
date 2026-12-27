@@ -127,7 +127,7 @@ spec:
               rules:
                 - policy: two_factor
                   subject: user:christian
-                - policy: two_factor
+                - policy: one_factor   # password only, for this app alone
                   subject: user:aileen
           claims_policies:
             kubernetes:
