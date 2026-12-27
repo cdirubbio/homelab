@@ -74,6 +74,18 @@ spec:
     configMap:
       theme: auto
 
+      server:
+        endpoints:
+          rate_limits:
+            # Headlamp refreshes in parallel bursts; the default limits then
+            # also block new logins from the same IP.
+            openid_connect_token:
+              buckets:
+                - period: 1 minute
+                  requests: 120
+                - period: 10 minutes
+                  requests: 300
+
       session:
         cookies:
           - domain: dirubbio.com
@@ -129,6 +141,12 @@ spec:
                   subject: user:christian
                 - policy: one_factor   # password only, for this app alone
                   subject: user:aileen
+          lifespans:
+            custom:
+              # Must outlast Headlamp's 24h session-ttl, otherwise it keeps
+              # retrying an expired refresh token.
+              headlamp:
+                refresh_token: 25 hours
           claims_policies:
             kubernetes:
               id_token:
@@ -138,6 +156,7 @@ spec:
                 - groups
           clients:
             - client_id: headlamp
+              lifespan: headlamp
               client_name: Headlamp
               client_secret:
                 path: /secrets/authelia-oidc/headlamp.digest
