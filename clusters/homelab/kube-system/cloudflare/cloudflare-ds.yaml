@@ -27,8 +27,7 @@ spec:
               name: cloudflared-secret
               key: token
         resources:
-          limits:
-            cpu: 100m
+          limits:   # no cpu limit: throttling here slows every public site
             memory: 128Mi
           requests:
             cpu: 10m
