@@ -122,6 +122,13 @@ spec:
               rules:
                 - policy: two_factor
                   subject: group:gym
+            aileen:
+              default_policy: deny
+              rules:
+                - policy: two_factor
+                  subject: user:christian
+                - policy: two_factor
+                  subject: user:aileen
           claims_policies:
             kubernetes:
               id_token:
@@ -170,6 +177,23 @@ spec:
               response_types:
                 - code
               token_endpoint_auth_method: client_secret_basic
+
+            - client_id: aileen
+              client_name: Aileen
+              public: true   # no secret; PKCE protects the sign-in
+              authorization_policy: aileen
+              require_pkce: true
+              pkce_challenge_method: S256
+              redirect_uris:
+                - https://aileen.dirubbio.com/auth/callback
+              scopes:
+                - openid
+                - profile
+              grant_types:
+                - authorization_code
+              response_types:
+                - code
+              token_endpoint_auth_method: none
       access_control:
         default_policy: deny
         rules:

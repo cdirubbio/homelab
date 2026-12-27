@@ -150,4 +150,18 @@ data:
         interval: 60s
         conditions:
           - "[CONNECTED] == true"
+
+      - name: Aileen
+        group: Applications
+        url: http://aileen.aileen.svc.cluster.local/readyz
+        interval: 60s
+        conditions:
+          - "[STATUS] == 200"
+
+      - name: Aileen Postgres
+        group: Applications
+        url: tcp://postgres.aileen.svc.cluster.local:5432
+        interval: 60s
+        conditions:
+          - "[CONNECTED] == true"
 ---

@@ -1,0 +1,74 @@
+# Every night: dump the database (which holds the photos too), copy it off-site
+# encrypted, then record the success so the app's Settings page can show it.
+# restic only uploads what changed, so nightly copies of the same photos cost little.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: aileen-backup
+  namespace: aileen
+spec:
+  schedule: "15 4 * * *"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 7200
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile: { type: RuntimeDefault }
+          initContainers:
+            - name: dump
+              image: postgres:17-alpine
+              # Uncompressed, so restic can recognise the parts it already has.
+              command: [sh, -c, 'pg_dump --format=custom --compress=0 --file=/backup/aileen.dump "$DATABASE_URL"']
+              env: &db
+                - name: DATABASE_URL
+                  valueFrom: { secretKeyRef: { name: aileen, key: DATABASE_URL } }
+              securityContext: &locked
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: { drop: [ALL] }
+              volumeMounts: &mounts
+                - { name: backup, mountPath: /backup }
+            - name: upload
+              image: restic/restic:0.18.1
+              command:
+                - sh
+                - -ec
+                - |
+                  restic cat config >/dev/null 2>&1 || restic init
+                  restic backup --host aileen /backup/aileen.dump
+                  restic forget --host aileen --keep-daily 7 --keep-weekly 8 --keep-monthly 1200 --prune
+                  restic check
+              env:
+                - { name: RESTIC_CACHE_DIR, value: /backup/cache }
+              envFrom:
+                - secretRef: { name: aileen-backup }
+              resources:
+                requests: { cpu: 50m, memory: 128Mi }
+                limits: { memory: 1Gi }
+              securityContext: *locked
+              volumeMounts:
+                - { name: backup, mountPath: /backup }
+                - { name: tmp, mountPath: /tmp }
+          containers:
+            - name: record
+              image: postgres:17-alpine
+              command: [sh, -c, 'psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "INSERT INTO backups DEFAULT VALUES"']
+              env: *db
+              securityContext: *locked
+          volumes:
+            - name: backup
+              emptyDir: {}
+            - name: tmp
+              emptyDir: {}
