@@ -94,6 +94,7 @@ spec:
           envFrom:
             - configMapRef: { name: aileen }
             - secretRef: { name: aileen }
+            - secretRef: { name: aileen-photos, optional: true }   # S3 bucket for photos; without it they stay in Postgres
           readinessProbe:
             httpGet: { path: /readyz, port: http }
             periodSeconds: 10
