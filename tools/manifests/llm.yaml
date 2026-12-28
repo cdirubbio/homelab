@@ -1,0 +1,58 @@
+apiVersion: serving.kserve.io/v1beta1
+kind: InferenceService
+metadata:
+  name: qwen-llm
+  namespace: llm-serving
+spec:
+  predictor:
+    containers:
+      - name: kserve-container
+        # ghcr.io/ggml-org/llama.cpp:server as of 2026-12-23 (CPU build)
+        image: ghcr.io/ggml-org/llama.cpp@sha256:f023d5250214d4f28efa3edba6d095d8fe60cd8717d18f195135bf51827c4170
+        args:
+          - --hf-repo
+          - Qwen/Qwen3-4B-GGUF:Q4_K_M
+          - --alias
+          - qwen
+          - --host
+          - 0.0.0.0
+          - --port
+          - "8080"
+          - --api-prefix      # keeps the existing /openai/v1 URL working
+          - /openai
+          - --ctx-size
+          - "16384"
+          - --parallel
+          - "1"
+          - --threads
+          - "5"
+          - --jinja           # tool calling
+          - --reasoning       # skip thinking, too slow on CPU
+          - "off"
+        env:
+          - name: LLAMA_CACHE
+            value: /models
+        ports:
+          - containerPort: 8080
+            protocol: TCP
+        readinessProbe:
+          httpGet:
+            path: /openai/health
+            port: 8080
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        resources:
+          limits:
+            cpu: "5"
+            memory: 7Gi
+          requests:
+            cpu: "2"
+            memory: 5Gi
+        volumeMounts:
+          - name: models
+            mountPath: /models
+    volumes:
+      - name: models
+        emptyDir:
+          sizeLimit: 5Gi

@@ -5,8 +5,6 @@ metadata:
   labels:
     istio.io/dataplane-mode: ambient
 ---
-# Lets the Tekton build (SA aileen-ci/aileen-build) restart this Deployment after
-# pushing a new image, and nothing else.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -94,7 +92,7 @@ spec:
           envFrom:
             - configMapRef: { name: aileen }
             - secretRef: { name: aileen }
-            - secretRef: { name: aileen-photos, optional: true }   # S3 bucket for photos; without it they stay in Postgres
+            - secretRef: { name: aileen-photos, optional: true }  
           readinessProbe:
             httpGet: { path: /readyz, port: http }
             periodSeconds: 10

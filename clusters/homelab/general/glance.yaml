@@ -63,7 +63,7 @@ data:
                 first-day-of-week: monday
 
               - type: weather
-                location: New York, New York
+                location: San Jose, California
                 units: imperial
                 hour-format: 12h
 

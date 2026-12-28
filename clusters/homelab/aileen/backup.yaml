@@ -1,6 +1,3 @@
-# Every night: dump the database (notes, titles, dates, and any photos not yet in S3),
-# copy it off-site encrypted, then record the success so the app's Settings page can show it.
-# restic only uploads what changed, so nightly copies of the same photos cost little.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
