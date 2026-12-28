@@ -11,5 +11,6 @@ spec:
     name: kueue
     namespace: flux-system
   interval: 10m
+  maxHistory: 2
   install:
     createNamespace: true

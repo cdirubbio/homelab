@@ -6,6 +6,7 @@ metadata:
 spec:
   releaseName: longhorn
   interval: 30m
+  maxHistory: 2
   chart:
     spec:
       chart: longhorn

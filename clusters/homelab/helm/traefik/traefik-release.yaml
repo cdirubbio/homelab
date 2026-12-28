@@ -11,6 +11,7 @@ spec:
     name: traefik
     namespace: flux-system
   interval: 10m
+  maxHistory: 2
   values:
     accessLog:
       enabled: true

@@ -6,6 +6,7 @@ metadata:
 spec:
   releaseName: authelia
   interval: 30m
+  maxHistory: 2
   chart:
     spec:
       chart: authelia
