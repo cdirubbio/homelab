@@ -1,0 +1,19 @@
+# christian.dirubbio.com. Edit public/ and push: the ConfigMap name carries a content hash,
+# so every change rolls the pods.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: site
+resources:
+  - site.yaml
+configMapGenerator:
+  - name: site-html
+    files:
+      - public/index.html
+      - public/favicon.svg
+      - public/files.js
+      - public/resume.pdf
+      - public/shell.js
+      - public/jetbrains-mono.woff2
+  - name: site-nginx
+    files:
+      - default.conf=nginx.conf
