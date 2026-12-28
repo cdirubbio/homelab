@@ -49,72 +49,118 @@ metadata:
   namespace: default
 data:
   glance.yml: |
+    # This page is public. Services and storage only show an allowlist of names plus
+    # up/down state: no error text, volume names, node names or internal addresses.
+    theme:
+      positive-color: 130 45 58
+
     pages:
       - name: Home
-        hide-desktop-navigation: true
         columns:
           - size: small
             widgets:
               - type: calendar
                 first-day-of-week: monday
+
+              - type: weather
+                location: New York, New York
+                units: imperial
+                hour-format: 12h
+
+              # Saved in the browser only, so visitors never see it.
+              - type: to-do
+
           - size: full
             widgets:
-              - type: bookmarks
-                groups:
-                  - title: Infrastructure
-                    links:
-                      - title: Proxmox (pve)
-                        url: https://pve.chrdir.com
-                        icon: si:proxmox
-                      - title: Proxmox (pven)
-                        url: https://pven.chrdir.com
-                        icon: si:proxmox
-                      - title: Gatus
-                        url: https://gatus.chrdir.com
-                        icon: si:statuspal
-                      - title: Nginx Proxy Manager
-                        url: https://npm.chrdir.com
-                        icon: si:nginxproxymanager
-                      - title: Authelia
-                        url: https://auth.dirubbio.com
-                        icon: si:authelia
+              - type: search
+                search-engine: google
+                new-tab: true
+                bangs:
+                  - title: GitHub
+                    shortcut: "!gh"
+                    url: https://github.com/search?type=repositories&q={QUERY}
+                  - title: GitHub code
+                    shortcut: "!code"
+                    url: https://github.com/search?type=code&q={QUERY}
+                  - title: Kubernetes docs
+                    shortcut: "!k8s"
+                    url: https://kubernetes.io/search/?q={QUERY}
+                  - title: AWS docs
+                    shortcut: "!aws"
+                    url: https://docs.aws.amazon.com/search/doc-search.html?searchQuery={QUERY}
+                  - title: Artifact Hub (Helm charts)
+                    shortcut: "!helm"
+                    url: https://artifacthub.io/packages/search?kind=0&ts_query_web={QUERY}
+                  - title: YouTube
+                    shortcut: "!yt"
+                    url: https://www.youtube.com/results?search_query={QUERY}
 
-                  - title: Kubernetes
-                    links:
-                      - title: Headlamp
-                        url: https://k8s.dirubbio.com
-                        icon: si:kubernetes
-                      - title: Grafana
-                        url: https://grafana.dirubbio.com
-                        icon: si:grafana
-                      - title: Longhorn
-                        url: https://longhorn.chrdir.com
-                        icon: si:longhorn
-                      - title: Harbor
-                        url: https://harbor.chrdir.com
-                        icon: si:harbor
-                      # - title: Prometheus
-                        # url: https://prometheus.chrdir.com
-                        # icon: si:prometheus
-
-                  - title: Applications
-                    links:
-                      - title: Docmost
-                        url: https://docmost.dirubbio.com
-                        icon: si:readthedocs
-
-                      - title: Glance
-                        url: https://glance.dirubbio.com
-                        icon: si:glance
-
-                      - title: cdhyp
-                        url: https://cdhyp.dirubbio.com
-                        icon: mdi:web
+              # Links and live health in one place. To add a service, add its Gatus
+              # key below; anything in Gatus that isn't listed here stays hidden.
+              - type: custom-api
+                title: Services
+                title-url: https://gatus.chrdir.com
+                cache: 1m
+                template: |
+                  {{ $r := newRequest "http://gatus.default.svc.cluster.local:8080/api/v1/endpoints/statuses" | withParameter "page" "1" | withParameter "pageSize" "60" | getResponse }}
+                  {{ if ne $r.Response.StatusCode 200 }}
+                  <p class="color-negative">Health data is unavailable right now.</p>
+                  {{ end }}
+                  <ul class="dynamic-columns list-gap-20 list-with-separator">
+                  {{ range $r.JSON.Array "" }}
+                    {{ $key := .String "key" }}{{ $title := "" }}{{ $url := "" }}{{ $icon := "" }}
+                    {{ if eq $key "infrastructure_proxmox-ve-pve" }}{{ $title = "Proxmox (pve)" }}{{ $url = "https://pve.chrdir.com" }}{{ $icon = "proxmox" }}
+                    {{ else if eq $key "infrastructure_proxmox-ve-pven" }}{{ $title = "Proxmox (pven)" }}{{ $url = "https://pven.chrdir.com" }}{{ $icon = "proxmox" }}
+                    {{ else if eq $key "infrastructure_nginx-proxy-manager" }}{{ $title = "Nginx Proxy Manager" }}{{ $url = "https://npm.chrdir.com" }}{{ $icon = "nginx-proxy-manager" }}
+                    {{ else if eq $key "infrastructure_authelia" }}{{ $title = "Authelia" }}{{ $url = "https://auth.dirubbio.com" }}{{ $icon = "authelia" }}
+                    {{ else if eq $key "kubernetes_headlamp" }}{{ $title = "Headlamp" }}{{ $url = "https://k8s.dirubbio.com" }}{{ $icon = "headlamp" }}
+                    {{ else if eq $key "kubernetes_longhorn" }}{{ $title = "Longhorn" }}{{ $url = "https://longhorn.chrdir.com" }}{{ $icon = "longhorn" }}
+                    {{ else if eq $key "kubernetes_harbor" }}{{ $title = "Harbor" }}{{ $url = "https://harbor.chrdir.com" }}{{ $icon = "harbor" }}
+                    {{ else if eq $key "applications_docmost" }}{{ $title = "Docmost" }}{{ $url = "https://docmost.dirubbio.com" }}
+                    {{ else if eq $key "applications_cdhyp" }}{{ $title = "cdhyp" }}{{ $url = "https://cdhyp.dirubbio.com" }}
+                    {{ else }}{{ continue }}{{ end }}
+                    {{ $results := .Array "results" }}{{ $total := len $results }}{{ $ok := len (.Array "results.#(success==true)#") }}
+                    {{ $up := false }}{{ range $results }}{{ $up = .Bool "success" }}{{ end }}
+                    <li class="flex items-center gap-15">
+                      <div class="shrink-0" style="width: 2.8rem; height: 2.8rem;">
+                        {{ if $icon }}<img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/{{ $icon }}.svg" alt="" loading="lazy" style="width: 100%; height: 100%; object-fit: contain;">
+                        {{ else }}<div class="flex items-center justify-center size-h3 color-primary" style="height: 100%;">{{ printf "%.1s" $title }}</div>{{ end }}
+                      </div>
+                      <div class="grow min-width-0">
+                        <a class="size-h4 color-highlight text-truncate block" href="{{ $url }}" target="_blank" rel="noreferrer">{{ $title }}</a>
+                        {{ if eq $total 0 }}<div class="size-h6">no data yet</div>
+                        {{ else if not $up }}<div class="size-h6 color-negative">DOWN</div>
+                        {{ else if lt $ok $total }}<div class="size-h6">up, {{ sub $total $ok }} failed of last {{ $total }} checks</div>
+                        {{ else }}<div class="size-h6">up</div>{{ end }}
+                      </div>
+                      <div class="shrink-0" style="width: 0.9rem; height: 0.9rem; border-radius: 50%; background: var({{ if $up }}--color-positive{{ else }}--color-negative{{ end }});"></div>
+                    </li>
+                  {{ end }}
+                  </ul>
 
               - type: group
                 widgets:
                   - type: hacker-news
+                    limit: 20
+                    collapse-after: 7
                   - type: lobsters
+                    limit: 20
+                    collapse-after: 7
+                  - type: rss
+                    title: Cloud native
+                    cache: 2h
+                    limit: 25
+                    collapse-after: 7
+                    feeds:
+                      - url: https://kubernetes.io/feed.xml
+                        title: Kubernetes
+                        limit: 8
+                      - url: https://aws.amazon.com/blogs/containers/feed/
+                        title: AWS Containers
+                        limit: 8
+                      - url: https://www.cncf.io/feed/
+                        title: CNCF
+                        limit: 6
 
               - type: videos
                 channels:
@@ -122,31 +168,109 @@ data:
 
           - size: small
             widgets:
-              - type: weather
-                location: New York, New York
-                units: imperial
-                hour-format: 12h
+              # Totals only: this page is public.
+              - type: custom-api
+                title: Storage
+                cache: 5m
+                template: |
+                  {{ $v := newRequest "http://longhorn-frontend.longhorn-system.svc.cluster.local/v1/volumes" | getResponse }}
+                  {{ $n := newRequest "http://longhorn-frontend.longhorn-system.svc.cluster.local/v1/nodes" | getResponse }}
+                  {{ if or (ne $v.Response.StatusCode 200) (ne $n.Response.StatusCode 200) }}
+                  <p class="color-negative">Storage data is unavailable right now.</p>
+                  {{ else }}
+                    {{ $bad := add (len ($v.JSON.Array "data.#(robustness==\"degraded\")#")) (len ($v.JSON.Array "data.#(robustness==\"faulted\")#")) }}
+                    {{ $max := 0.0 }}{{ $free := 0.0 }}
+                    {{ range $n.JSON.Array "data" }}{{ range .Array "disks.@values" }}
+                      {{ $max = add $max (.Float "storageMaximum") }}{{ $free = add $free (.Float "storageAvailable") }}
+                    {{ end }}{{ end }}
+                    {{ $pct := mul (div (sub $max $free) $max) 100.0 | toInt }}
+                    <div class="flex justify-between items-center">
+                      {{ if eq $bad 0 }}<span class="size-h3 color-positive">Healthy</span>
+                      {{ else }}<span class="size-h3 color-negative">{{ $bad }} volume{{ if ne $bad 1 }}s{{ end }} degraded</span>{{ end }}
+                      <span class="{{ if ge $pct 80 }}color-negative{{ else }}color-highlight{{ end }}">{{ $pct }}% used</span>
+                    </div>
+                    <div class="margin-top-10" style="height: 0.6rem; border-radius: 0.3rem; background: var(--color-widget-background-highlight); overflow: hidden;">
+                      <div style="height: 100%; width: {{ $pct }}%; background: var({{ if ge $pct 80 }}--color-negative{{ else }}--color-primary{{ end }});"></div>
+                    </div>
+                  {{ end }}
+
+              # Your open PRs anywhere, plus Flux image updates waiting in homelab.
+              - type: custom-api
+                title: Open pull requests
+                title-url: https://github.com/pulls
+                cache: 15m
+                template: |
+                  {{ $mine := newRequest "https://api.github.com/search/issues?q=is:pr+is:open+is:public+archived:false+author:cdirubbio+-repo:cdirubbio/homelab&sort=updated&per_page=8" | withHeader "Accept" "application/vnd.github+json" | getResponse }}
+                  {{ $lab := newRequest "https://api.github.com/search/issues?q=is:pr+is:open+repo:cdirubbio/homelab&sort=updated&per_page=8" | withHeader "Accept" "application/vnd.github+json" | getResponse }}
+                  {{ if or (ne $mine.Response.StatusCode 200) (ne $lab.Response.StatusCode 200) }}
+                  <p class="color-negative">GitHub is unavailable or rate limited.</p>
+                  {{ else if eq (add ($mine.JSON.Int "total_count") ($lab.JSON.Int "total_count")) 0 }}
+                  <p>Nothing open.</p>
+                  {{ end }}
+                  <ul class="list list-gap-14 collapsible-container" data-collapse-after="5">
+                  {{ range $lab.JSON.Array "items" }}
+                    <li>
+                      <a class="size-h4 color-highlight text-truncate-2-lines" href="{{ .String "html_url" }}" target="_blank" rel="noreferrer">{{ .String "title" }}</a>
+                      <ul class="list-horizontal-text"><li {{ .String "updated_at" | parseTime "rfc3339" | toRelativeTime }}></li><li class="color-primary">homelab #{{ .Int "number" }}</li></ul>
+                    </li>
+                  {{ end }}
+                  {{ range $mine.JSON.Array "items" }}
+                    <li>
+                      <a class="size-h4 color-highlight text-truncate-2-lines" href="{{ .String "html_url" }}" target="_blank" rel="noreferrer">{{ .String "title" }}</a>
+                      <ul class="list-horizontal-text"><li {{ .String "updated_at" | parseTime "rfc3339" | toRelativeTime }}></li><li>{{ .String "repository_url" | replaceAll "https://api.github.com/repos/" "" }} #{{ .Int "number" }}</li></ul>
+                    </li>
+                  {{ end }}
+                  </ul>
 
               - type: markets
                 markets:
                   - symbol: SPY
                     name: S&P 500
-
                   - symbol: CRWV
                     name: CoreWeave
-
-                  - symbol: NVDA
-                    name: NVIDIA
-
+                  - symbol: SPCX
+                    name: SpaceX
                   - symbol: AAPL
                     name: Apple
-
                   - symbol: AMZN
                     name: Amazon
 
+      - name: Releases
+        columns:
+          - size: full
+            widgets:
               - type: releases
-                cache: 1d
+                title: Homelab platform
+                cache: 12h
+                limit: 20
+                collapse-after: 12
                 repositories:
+                  - k3s-io/k3s
+                  - cilium/cilium
+                  - istio/istio
+                  - traefik/traefik
+                  - longhorn/longhorn
+                  - fluxcd/flux2
+                  - netbirdio/netbird
+                  - goharbor/harbor
+                  - authelia/authelia
+                  - kserve/kserve
+                  - kubernetes-sigs/kueue
+                  - tektoncd/operator
+          - size: full
+            widgets:
+              - type: releases
+                title: Homelab apps
+                cache: 12h
+                repositories:
+                  - docmost/docmost
+                  - TwiN/gatus
+                  - glanceapp/glance
+              - type: releases
+                title: Kubernetes and AWS networking
+                cache: 12h
+                repositories:
+                  - kubernetes/kubernetes
                   - aws/amazon-vpc-cni-k8s
                   - aws/aws-network-policy-agent
                   - aws/amazon-network-policy-controller-k8s
