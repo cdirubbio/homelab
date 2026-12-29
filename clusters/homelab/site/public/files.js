@@ -1,5 +1,6 @@
 // Everything a visitor can read. An object is a directory, a string is a file.
-// An array is a download: [path next to index.html].
+// An array is a download: [path next to index.html]. A URL is fetched when someone reads it;
+// its host must allow cross-origin requests and be in connect-src in nginx.conf.
 // "# " starts a heading; [text](url) and bare URLs become links.
 const FILES = {
   'about.md': `
@@ -55,6 +56,7 @@ Service
 nginx, in a pod in my closet
 `,
   },
+  '.zshrc': new URL('https://raw.githubusercontent.com/cdirubbio/dotfiles/main/.zshrc'),
   '.hidden': `
 You ran ls -a. We'd get along.
 `,

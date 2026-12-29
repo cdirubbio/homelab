@@ -2,7 +2,8 @@
   const $ = id => document.getElementById(id);
   const out = $('out'), input = $('cmd'), screen = document.querySelector('main');
   const isFile = n => Array.isArray(n); // a real file to download
-  const isDir = n => typeof n === 'object' && !isFile(n);
+  const isRemote = n => n instanceof URL; // text fetched when it's read
+  const isDir = n => typeof n === 'object' && !isFile(n) && !isRemote(n);
   let cwd = [], prev = [], past = [], at = 0;
 
   // --- paths ---
@@ -63,6 +64,23 @@
     print(`Downloading ${name}. If nothing happens, `, a, '.');
     a.click();
   };
+  // Fills its place in the output once loaded, so later commands don't wait for it
+  const printRemote = async (url, name) => {
+    const box = el('div', 'out dim', `Loading ${name}...`), top = out.lastElementChild;
+    out.append(box);
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      if (!res.ok) throw new Error(res.status);
+      const text = await res.text();
+      const last = box === out.lastElementChild;
+      box.className = 'out';
+      box.replaceChildren(...text.trimEnd().split('\n').map(l => el('span', /^\s*#/.test(l) ? 'dim' : '', l + '\n')));
+      if (last && box.isConnected) top.scrollIntoView();
+    } catch {
+      box.className = 'out err';
+      box.replaceChildren(`cat: ${name}: couldn't load it. `, link('Open it on GitHub', url.href), '.');
+    }
+  };
   const quote = s => (/[\s'"]/.test(s) ? `"${s}"` : s);
   // A name you can click: directories open and list, files print
   const entry = (p, label) => {
@@ -116,6 +134,7 @@
         if (!hit) ok = false;
         else if (isDir(hit.n)) ok = fail(`cat: ${a}: Is a directory. Try: ls ${a}`);
         else if (isFile(hit.n)) download(hit.n, hit.p.at(-1));
+        else if (isRemote(hit.n)) printRemote(hit.n, a);
         else printFile(hit.n);
       }
       return ok;
@@ -139,7 +158,7 @@
       const rows = [];
       const walk = (n, p) => {
         if (isDir(n)) return names(n).forEach(k => walk(n[k], [...p, k]));
-        if (isFile(n)) return;
+        if (isFile(n) || isRemote(n)) return;
         for (const l of n.trim().split('\n')) {
           const text = l.replace(/^# /, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
           if (text.toLowerCase().includes(word.toLowerCase())) rows.push(entry(p, show(p)), ': ' + text + '\n');
