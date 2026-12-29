@@ -45,7 +45,7 @@ spec:
                 - |
                   restic cat config >/dev/null 2>&1 || restic init
                   restic backup --host aileen /backup/aileen.dump
-                  restic forget --host aileen --keep-daily 7 --keep-weekly 8 --keep-monthly 1200 --prune
+                  restic forget --host aileen --keep-daily 7 --keep-weekly 8 --keep-monthly 12 --prune
                   restic check
               env:
                 - { name: RESTIC_CACHE_DIR, value: /backup/cache }
